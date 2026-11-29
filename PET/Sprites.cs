@@ -23,9 +23,13 @@ public static class Sprites
         if (s.Stage == LifeStage.Dead)
             return new[] { "   +   ", "   |   ", " --+-- ", "   |   ", "  RIP  " };
         if (s.Stage == LifeStage.Egg)
-            return frame % 4 < 2
-                ? new[] { "  ___  ", " /   \\ ", "/     \\", "|     |", "\\     /", " '---' " }
-                : new[] { "   ___ ", "  /   \\", " /     \\", " |     |", " \\     /", "  '---'" };
+            return (frame % 8 / 2) switch
+            {
+                0 => new[] { "  ___  ", " /   \\ ", "/     \\", "|     |", "\\     /", " '---' " },
+                1 => new[] { " ___   ", "/   \\  ", "|    \\ ", "|     |", "\\     /", " '---' " },
+                2 => new[] { "   ___ ", "  /   \\", " /     \\", " |     |", " \\     /", "  '---'" },
+                _ => new[] { "  ___  ", " /   \\ ", "/     \\", "|_/\\__|", "\\     /", " '---' " }
+            };
         string[] body = s.Stage switch
         {
             LifeStage.Baby => new[] { "  .-.  ", " (o.o) ", " ( ^ ) ", "  '-'  " },
@@ -37,13 +41,13 @@ public static class Sprites
             },
             _ => Adults.TryGetValue(s.Species, out var art) ? art : new[] { " (o.o) " }
         };
-        char? eye = asleep ? '-' : s.Health < 45 ? 'x' :
+        char? eye = asleep ? '-' : s.Sick > 100 ? 'x' :
             activity == "play" ? '^' : frame % 13 == 0 ? '-' : null;
         var result = body.Select(line => eye is char c ? line.Replace('o', c).Replace('O', c) : line).ToList();
         if (asleep) result.Insert(0, frame % 2 == 0 ? "      z" : "     zZ");
         else if (activity == "feed") result.Add(frame % 2 == 0 ? "  (munch)" : "  (nom!)");
         else if (activity == "play") result.Add(frame % 2 == 0 ? "    o" : " o");
-        else if (s.Health < 45) result.Add("  *cough*");
+        else if (s.Sick > 100) result.Add("  *cough*");
         return result.ToArray();
     }
 }

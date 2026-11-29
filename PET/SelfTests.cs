@@ -22,13 +22,19 @@ internal static class SelfTests
             s.Plays = 3;
             e.AdvanceTo(now.AddMinutes(120));
             Check(s.Stage == LifeStage.Teen && s.Temperament == Temperament.Playful, "care-dependent teen");
-            s.Waste = 3;
+            s.Poop = 12;
+            s.Sick = 20;
             e.Care(CareAction.Clean, now);
-            Check(s.Waste == 0 && s.Cleans == 1, "cleaning");
-            s.Health = 50;
+            Check(s.Poop == 0 && s.Cleans == 1 && s.Sick == 15, "original cleaning");
+            e.Care(CareAction.Feed, now);
+            Check(s.Poop == 1, "feeding creates poop");
+            s.Full = 650;
+            e.Care(CareAction.Feed, now);
+            Check(s.Full == 700 && s.Hunger == "Very Full", "original fullness and hunger thresholds");
+            s.Sick = 100;
             e.Care(CareAction.Medicine, now);
-            Check(s.Health == 70, "medicine");
-            s.Food = 100;
+            Check(s.Sick == 0, "medicine");
+            s.Full = 1050;
             // Pick a local daytime hour to ensure feeding is available.
             var daytime = new DateTimeOffset(DateTime.Today.AddHours(12));
             e.Care(CareAction.Feed, daytime);
@@ -42,9 +48,9 @@ internal static class SelfTests
             choices.Seed = 97;
             Check(PetEngine.ChooseSpecies(choices) == Species.Alien, "rare alien");
             choices.Seed = 1; choices.Plays = 8; choices.Meals = 5; choices.Cleans = 3;
-            choices.Health = 100; choices.Happiness = 90;
+            choices.Sick = 0; choices.Happiness = 90;
             Check(PetEngine.ChooseSpecies(choices) == Species.Dragon, "rare dragon");
-            var adult = new PetState { LastUpdatedUtc = now, AgeMinutes = 1439, Seed = 1, Temperament = Temperament.Curious };
+            var adult = new PetState { LastUpdatedUtc = now, Count = 1439, Seed = 1, Temperament = Temperament.Curious };
             new PetEngine(adult).AdvanceTo(now.AddMinutes(1));
             Check(adult.Stage == LifeStage.Adult && adult.Discoveries.Contains(adult.Species), "adult discovery");
             foreach (var species in Enum.GetValues<Species>().Where(x => x != Species.Unknown))
@@ -57,11 +63,14 @@ internal static class SelfTests
             {
                 SaveManager.Save(path, adult);
                 var restored = SaveManager.Load(path);
-                Check(restored.AgeMinutes == adult.AgeMinutes && restored.LastUpdatedUtc == adult.LastUpdatedUtc &&
-                      restored.Discoveries.SetEquals(adult.Discoveries), "save round trip");
+                Check(restored.Count == adult.Count && restored.LastUpdatedUtc == adult.LastUpdatedUtc &&
+                      restored.Discoveries.SetEquals(adult.Discoveries) && restored.Full == adult.Full, "save round trip");
+                File.WriteAllText(path, """{"Version":1,"AgeMinutes":1440,"Food":65,"Health":75,"Waste":2,"Species":"Fox","Discoveries":["Fox"]}""");
+                var migrated = SaveManager.Load(path);
+                Check(migrated.Version == 2 && migrated.Count == 1440 && migrated.Full == 650 && migrated.Sick == 50 && migrated.Poop == 6 && migrated.Discoveries.Contains(Species.Fox), "version 1 save migration");
             }
             finally { File.Delete(path); }
-            var offline = new PetState { LastUpdatedUtc = now, Food = 0, Health = 8, AgeMinutes = 10 };
+            var offline = new PetState { LastUpdatedUtc = now, Full = 0, Sick = 184, Count = 10 };
             new PetEngine(offline).AdvanceTo(now.AddHours(1));
             Check(offline.Stage == LifeStage.Dead, "offline starvation");
             return 0;

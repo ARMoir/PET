@@ -29,7 +29,7 @@ internal static class Program
         var engine = new PetEngine(state);
         var renderer = new ConsoleRenderer();
         string notice = "Welcome to PET!", activity = "";
-        int frame = 0, activityUntil = 0;
+        int frame = 0, activityUntil = 0, Eating = 0;
         bool journal = false;
         DateTimeOffset now = DateTimeOffset.UtcNow;
         var timer = System.Diagnostics.Stopwatch.StartNew();
@@ -71,6 +71,7 @@ internal static class Program
                             });
                             notice = "A new egg!";
                             activity = "";
+                            Eating = 0;
                             if (!demo) SaveManager.Save(path, engine.State);
                             break;
                         case ConsoleKey.F:
@@ -86,7 +87,8 @@ internal static class Program
                                 _ => CareAction.Play
                             };
                             notice = engine.Care(action, now);
-                            activity = notice == "Yum!" ? "feed" : notice == "That was fun!" ? "play" : "";
+                            Eating = key == ConsoleKey.F && (notice == "Yum!" || notice == "Too much food!") ? 3 : 0;
+                            activity = Eating > 0 ? "feed" : notice == "That was fun!" ? "play" : "";
                             activityUntil = frame + 6;
                             if (!demo) SaveManager.Save(path, engine.State);
                             break;
@@ -95,7 +97,12 @@ internal static class Program
                 if (elapsed >= nextFrame)
                 {
                     frame++;
-                    if (frame >= activityUntil) activity = "";
+                    if (Eating > 0)
+                    {
+                        activity = "feed";
+                        Eating--;
+                    }
+                    else if (activity == "feed" || frame >= activityUntil) activity = "";
                     try { renderer.Draw(engine, now, frame, activity, notice, demo, journal); }
                     catch (ArgumentOutOfRangeException) { /* Terminal resized mid-frame. */ }
                     nextFrame = elapsed + 350;

@@ -11,6 +11,12 @@ A lightweight, Tamagotchi-inspired terminal pet written in C#. Originally a hand
 - Hunger, happiness, health, waste, medicine, overfeeding and local-clock sleep.
 - Real-time simulation, including elapsed time while closed. Automatic JSON saves after actions and simulation updates.
 
+## Original PET mechanics
+
+The original WinForms source remains archived, but the active console engine now uses the original Count, Full (starting at 650), Poop, Sick, ChanceCheck and Hunger concepts. Feeding adds 50 fullness and one poop, cleaning clears poop and reduces sickness by five, medicine resets sickness, and fullness above 1050 or at zero is fatal. The original hunger descriptions, 0–9 random event table, 10/20 poop thresholds, 100 sickness threshold, four-phase movement and egg animations are retained or adapted for the console. Simulation and animation run on separate clocks; the original per-tick penalties are intentionally slowed for real-time play.
+
+First-console-version JSON saves are automatically migrated to the restored counter scales (age and discoveries retained). New saves use version 2.
+
 ## Run
 
 Install the .NET 10 SDK and open an interactive terminal (at least 60 columns by 23 rows recommended).

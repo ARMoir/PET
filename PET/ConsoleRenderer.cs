@@ -3,6 +3,8 @@ namespace PET;
 public sealed class ConsoleRenderer
 {
     private int oldWidth, oldHeight;
+    private string Space = "Left", NextSpace = "Left";
+    private int lastMovementFrame = -1;
 
     public void Draw(PetEngine engine, DateTimeOffset now, int frame, string activity, string notice, bool demo, bool journal)
     {
@@ -30,22 +32,37 @@ public sealed class ConsoleRenderer
         {
             bool sleeping = engine.IsSleeping(now);
             var art = Sprites.Frame(s, sleeping, frame, activity);
+            // Original Left -> GoRight -> Right -> GoLeft movement cycle.
+            if (frame / 4 != lastMovementFrame)
+            {
+                lastMovementFrame = frame / 4;
+                Space = NextSpace;
+                NextSpace = Space switch
+                {
+                    "Left" => "GoRight",
+                    "GoRight" => "Right",
+                    "Right" => "GoLeft",
+                    _ => "Left"
+                };
+            }
             int shift = sleeping || s.Stage is LifeStage.Egg or LifeStage.Dead ? 0 :
-                new[] { -5, 0, 5, 0 }[(frame / 4) % 4];
+                Space switch { "Left" => -5, "Right" => 5, _ => 0 };
             int maxArtWidth = art.Max(line => line.Length);
             int padding = Math.Max(0, (width - maxArtWidth) / 2 + shift);
             for (int i = 0; i < 9; i++)
             {
                 string line = i < art.Length ? new string(' ', padding) + art[i] : "";
-                if (i == 7 && s.Waste > 0 && s.Stage != LifeStage.Dead)
-                    line = new string(' ', Math.Max(0, width - 12)) + new string('@', Math.Min(9, s.Waste));
+                if (i == 7 && s.Poop > 10 && s.Stage != LifeStage.Dead)
+                    line = new string(' ', Math.Max(0, width - 12)) + (frame % 2 == 0 ? " @@@!" : "!@@@ ");
+                if (i == 8 && s.Poop > 20 && s.Stage != LifeStage.Dead)
+                    line = frame % 2 == 0 ? " @@@!" : "!@@@ ";
                 lines.Add(line);
             }
             lines.Add(new string('-', width));
-            lines.Add("FOOD   " + Bar(s.Food) + "   " + s.Food);
+            lines.Add("HUNGER " + Bar(s.Full / 10) + "   " + s.Hunger);
             lines.Add("MOOD   " + Bar(s.Happiness) + "   " + s.Happiness);
-            lines.Add("HEALTH " + Bar(s.Health) + "   " + s.Health);
-            lines.Add($"AGE: {s.AgeMinutes / 1440}d {s.AgeMinutes / 60 % 24}h {s.AgeMinutes % 60}m  WASTE: {s.Waste}");
+            lines.Add("HEALTH " + Bar(s.Health) + "   SICK: " + s.Sick);
+            lines.Add($"AGE: {s.Count / 1440}d {s.Count / 60 % 24}h {s.Count % 60}m  POOP: {s.Poop}");
             lines.Add($"STAGE: {s.Stage}  TYPE: {(s.Species == Species.Unknown ? s.Temperament.ToString() : s.Species.ToString())}");
             lines.Add(s.Stage == LifeStage.Dead ? s.DeathReason :
                 sleeping ? "Sleeping..." : notice);

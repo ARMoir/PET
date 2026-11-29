@@ -7,14 +7,34 @@ public enum CareAction { Feed, Clean, Medicine, Play }
 
 public sealed class PetState
 {
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = 2;
     public DateTimeOffset LastUpdatedUtc { get; set; } = DateTimeOffset.UtcNow;
     public int Seed { get; set; } = Random.Shared.Next();
-    public int AgeMinutes { get; set; }
-    public int Food { get; set; } = 75;
+    // Original PET counters; Count is now measured in elapsed game minutes.
+    public int Count { get; set; }
+    public int Full { get; set; } = 650;
+    public int Poop { get; set; }
+    public int Sick { get; set; }
+    public int ChanceCheck { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int Health => Math.Clamp(100 - Sick / 2, 0, 100);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Hunger => Full switch
+    {
+        < 100 => "Starving!",
+        < 200 => "Uncomfortably Hungry",
+        < 300 => "Very Hungry",
+        < 400 => "A Little Hungry",
+        < 500 => "Not That Hungry",
+        < 600 => "Satisfied",
+        < 700 => "Comfortable",
+        < 800 => "Very Full",
+        < 900 => "Too Full",
+        _ => "In A Food Coma!"
+    };
     public int Happiness { get; set; } = 75;
-    public int Health { get; set; } = 100;
-    public int Waste { get; set; }
     public int Meals { get; set; }
     public int Plays { get; set; }
     public int Cleans { get; set; }
@@ -25,6 +45,6 @@ public sealed class PetState
     public HashSet<Species> Discoveries { get; set; } = new();
 
     public LifeStage Stage => DeathReason.Length > 0 ? LifeStage.Dead :
-        AgeMinutes < 2 ? LifeStage.Egg : AgeMinutes < 120 ? LifeStage.Baby :
-        AgeMinutes < 1440 ? LifeStage.Teen : LifeStage.Adult;
+        Count < 2 ? LifeStage.Egg : Count < 120 ? LifeStage.Baby :
+        Count < 1440 ? LifeStage.Teen : LifeStage.Adult;
 }
