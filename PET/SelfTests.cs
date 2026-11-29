@@ -58,6 +58,10 @@ internal static class SelfTests
                 adult.Species = species;
                 Check(Sprites.Frame(adult, false, 1, "").SelectMany(x => x).All(c => c >= 32 && c <= 126), "ASCII sprite: " + species);
             }
+            Check(ConsoleRenderer.Bar(0, 30) == "[..........]" &&
+                  ConsoleRenderer.Bar(12, 30) == "[####......]" &&
+                  ConsoleRenderer.Bar(21, 30) == "[#######...]" &&
+                  ConsoleRenderer.Bar(30, 30) == "[##########]", "poop bar scales from 0 to 30");
             var dirty = new PetState { Count = 1440, Species = Species.Cat, Poop = 1 };
             var body = Sprites.Frame(dirty, false, 1, "");
             string[] scene = ConsoleRenderer.Scene(dirty, body, 40, 5, 0);

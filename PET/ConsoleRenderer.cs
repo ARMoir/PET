@@ -52,7 +52,8 @@ public sealed class ConsoleRenderer
             lines.Add("HUNGER " + Bar(s.Full / 10) + "   " + s.Hunger);
             lines.Add("MOOD   " + Bar(s.Happiness) + "   " + s.Happiness);
             lines.Add("HEALTH " + Bar(s.Health) + "   SICK: " + s.Sick);
-            lines.Add($"AGE: {s.Count / 1440}d {s.Count / 60 % 24}h {s.Count % 60}m  POOP: {s.Poop}");
+            lines.Add("POOP   " + Bar(s.Poop, 30) + "   " + s.Poop + "/30");
+            lines.Add($"AGE: {s.Count / 1440}d {s.Count / 60 % 24}h {s.Count % 60}m");
             lines.Add($"STAGE: {s.Stage}  TYPE: {(s.Species == Species.Unknown ? s.Temperament.ToString() : s.Species.ToString())}");
             lines.Add(s.Stage == LifeStage.Dead ? s.DeathReason :
                 sleeping ? "Sleeping..." : notice);
@@ -112,9 +113,9 @@ public sealed class ConsoleRenderer
         return canvas.Select(row => new string(row)).ToArray();
     }
 
-    private static string Bar(int value)
+    internal static string Bar(int value, int maximum = 100)
     {
-        int count = Math.Clamp(value, 0, 100) / 10;
+        int count = Math.Clamp(value, 0, maximum) * 10 / maximum;
         return "[" + new string('#', count) + new string('.', 10 - count) + "]";
     }
 }
