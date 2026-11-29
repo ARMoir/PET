@@ -58,6 +58,23 @@ internal static class SelfTests
                 adult.Species = species;
                 Check(Sprites.Frame(adult, false, 1, "").SelectMany(x => x).All(c => c >= 32 && c <= 126), "ASCII sprite: " + species);
             }
+            var dirty = new PetState { Count = 1440, Species = Species.Cat, Poop = 1 };
+            var body = Sprites.Frame(dirty, false, 1, "");
+            string[] scene = ConsoleRenderer.Scene(dirty, body, 40, 5, 0);
+            Check(scene.Any(line => line.Contains("(@)")) && scene.Any(line => line.Contains("o.o")), "small poop visible without covering pet");
+            dirty.Poop = 11;
+            scene = ConsoleRenderer.Scene(dirty, body, 40, -5, 0);
+            Check(scene.Count(line => line.Contains("(@@@)")) == 1, "one large poop pile");
+            dirty.Poop = 21;
+            scene = ConsoleRenderer.Scene(dirty, body, 40, 5, 1);
+            Check(scene[^1].Split("(@@@)", StringSplitOptions.None).Length == 3, "two poop piles");
+            new PetEngine(dirty).Care(CareAction.Clean, now);
+            Check(ConsoleRenderer.Scene(dirty, body, 40, 0, 0).All(line => !line.Contains('@')), "cleaning removes all poop");
+            Check(!Sprites.Poop(true, 0).SequenceEqual(Sprites.Poop(true, 1)), "poop flies animate");
+            dirty.Poop = 21;
+            Check(ConsoleRenderer.Scene(dirty, body, 20, 0, 0).All(line => line.Length == 20), "poop fits narrow terminal");
+            dirty.DeathReason = "Test";
+            Check(ConsoleRenderer.Scene(dirty, Sprites.Frame(dirty, false, 1, ""), 40, 0, 0).All(line => !line.Contains('@')), "no poop on death screen");
             var path = Path.Combine(Path.GetTempPath(), "pet-test-" + Guid.NewGuid() + ".json");
             try
             {

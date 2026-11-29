@@ -47,17 +47,7 @@ public sealed class ConsoleRenderer
             }
             int shift = sleeping || s.Stage is LifeStage.Egg or LifeStage.Dead ? 0 :
                 Space switch { "Left" => -5, "Right" => 5, _ => 0 };
-            int maxArtWidth = art.Max(line => line.Length);
-            int padding = Math.Max(0, (width - maxArtWidth) / 2 + shift);
-            for (int i = 0; i < 9; i++)
-            {
-                string line = i < art.Length ? new string(' ', padding) + art[i] : "";
-                if (i == 7 && s.Poop > 10 && s.Stage != LifeStage.Dead)
-                    line = new string(' ', Math.Max(0, width - 12)) + (frame % 2 == 0 ? " @@@!" : "!@@@ ");
-                if (i == 8 && s.Poop > 20 && s.Stage != LifeStage.Dead)
-                    line = frame % 2 == 0 ? " @@@!" : "!@@@ ";
-                lines.Add(line);
-            }
+            lines.AddRange(Scene(s, art, width, shift, frame));
             lines.Add(new string('-', width));
             lines.Add("HUNGER " + Bar(s.Full / 10) + "   " + s.Hunger);
             lines.Add("MOOD   " + Bar(s.Happiness) + "   " + s.Happiness);
@@ -77,6 +67,42 @@ public sealed class ConsoleRenderer
             Console.SetCursorPosition(0, i);
             Console.Write(line.PadRight(width));
         }
+    }
+
+    // Compose the pet and waste independently, so moving or sleeping never erases a pile.
+    internal static string[] Scene(PetState s, string[] art, int width, int shift, int frame)
+    {
+        var canvas = Enumerable.Range(0, 9).Select(_ => new string(' ', width).ToCharArray()).ToArray();
+        int count = s.Stage is LifeStage.Egg or LifeStage.Dead || s.Poop <= 0 ? 0 : s.Poop > 20 ? 2 : 1;
+        int artWidth = art.Max(line => line.Length);
+        bool sideRoom = width >= artWidth + 14;
+        int gutter = count > 0 && sideRoom ? 7 : 0;
+        int x = Math.Clamp((width - artWidth) / 2 + shift, gutter, Math.Max(gutter, width - artWidth - gutter));
+        int bottom = count > 0 && !sideRoom ? 5 : 8;
+
+        void Put(string[] sprite, int left, int lastRow)
+        {
+            for (int i = 0; i < sprite.Length; i++)
+            {
+                int row = lastRow - sprite.Length + 1 + i;
+                if (row < 0 || row >= canvas.Length) continue;
+                for (int col = 0; col < sprite[i].Length; col++)
+                    if (left + col >= 0 && left + col < width && sprite[i][col] != ' ')
+                        canvas[row][left + col] = sprite[i][col];
+            }
+        }
+
+        // Keep every pet row visible in narrow terminals as well.
+        if (count > 0 && !sideRoom) bottom = Math.Max(bottom, art.Length - 1);
+        Put(art, x, bottom);
+        if (count > 0)
+        {
+            string[] pile = Sprites.Poop(s.Poop > 10, frame);
+            if (!sideRoom && bottom > 5) pile = new[] { pile[^1] };
+            Put(pile, Math.Max(0, width - 6), 8);
+            if (count > 1 && width >= 12) Put(Sprites.Poop(true, frame + 1).TakeLast(pile.Length).ToArray(), 1, 8);
+        }
+        return canvas.Select(row => new string(row)).ToArray();
     }
 
     private static string Bar(int value)

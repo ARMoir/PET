@@ -18,6 +18,19 @@ public static class Sprites
         [Species.Alien] = new[] { @"  .----.  ", @" /      \ ", @"| O    O |", @" \  ..  / ", @"  '----'  ", @"   /||\   " }
     };
 
+    // Inspired by the original BabyPoop1/BabyPoop2 frames.
+    public static string[] Poop(bool large, int frame)
+    {
+        if (!large)
+            return new[] { "     ", "  @  ", " (@) " };
+        return new[]
+        {
+            frame % 2 == 0 ? " ! ~ " : " ~ ! ",
+            " (@) ",
+            "(@@@)"
+        };
+    }
+
     public static string[] Frame(PetState s, bool asleep, int frame, string activity)
     {
         if (s.Stage == LifeStage.Dead)
