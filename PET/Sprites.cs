@@ -21,13 +21,21 @@ public static class Sprites
     // Inspired by the original BabyPoop1/BabyPoop2 frames.
     public static string[] Poop(bool large, int frame)
     {
+        // Keep the original @ pile and animated ! stink marks, even at Poop == 1.
         if (!large)
-            return new[] { "     ", "  @  ", " (@) " };
+            return new[]
+            {
+                frame % 2 == 0 ? "   ! ~   " : "   ~ !   ",
+                "    @    ",
+                "   @@@   ",
+                "  @@@@@  "
+            };
         return new[]
         {
-            frame % 2 == 0 ? " ! ~ " : " ~ ! ",
-            " (@) ",
-            "(@@@)"
+            frame % 2 == 0 ? "  ! ~ !  " : "  ~ ! ~  ",
+            "   @@@   ",
+            "  @@@@@  ",
+            " @@@@@@@ "
         };
     }
 

@@ -75,10 +75,10 @@ public sealed class ConsoleRenderer
         var canvas = Enumerable.Range(0, 9).Select(_ => new string(' ', width).ToCharArray()).ToArray();
         int count = s.Stage is LifeStage.Egg or LifeStage.Dead || s.Poop <= 0 ? 0 : s.Poop > 20 ? 2 : 1;
         int artWidth = art.Max(line => line.Length);
-        bool sideRoom = width >= artWidth + 14;
-        int gutter = count > 0 && sideRoom ? 7 : 0;
+        bool sideRoom = width >= artWidth + 20;
+        int gutter = count > 0 && sideRoom ? 10 : 0;
         int x = Math.Clamp((width - artWidth) / 2 + shift, gutter, Math.Max(gutter, width - artWidth - gutter));
-        int bottom = count > 0 && !sideRoom ? 5 : 8;
+        int bottom = count > 0 && !sideRoom ? 4 : 8;
 
         void Put(string[] sprite, int left, int lastRow)
         {
@@ -97,10 +97,17 @@ public sealed class ConsoleRenderer
         Put(art, x, bottom);
         if (count > 0)
         {
-            string[] pile = Sprites.Poop(s.Poop > 10, frame);
-            if (!sideRoom && bottom > 5) pile = new[] { pile[^1] };
-            Put(pile, Math.Max(0, width - 6), 8);
-            if (count > 1 && width >= 12) Put(Sprites.Poop(true, frame + 1).TakeLast(pile.Length).ToArray(), 1, 8);
+            int rows = sideRoom ? 4 : Math.Max(1, 8 - bottom);
+            string[] FitPile(string[] pile)
+            {
+                if (rows >= pile.Length) return pile;
+                if (rows == 1) return new[] { pile[^1] };
+                // Preserve the stink animation even when a narrow terminal needs a compact pile.
+                return new[] { pile[0] }.Concat(pile.TakeLast(rows - 1)).ToArray();
+            }
+            Put(FitPile(Sprites.Poop(s.Poop > 10, frame)), Math.Max(0, width - 9), 8);
+            if (count > 1 && width >= 18)
+                Put(FitPile(Sprites.Poop(true, frame + 1)), 0, 8);
         }
         return canvas.Select(row => new string(row)).ToArray();
     }
